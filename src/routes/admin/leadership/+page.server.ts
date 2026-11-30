@@ -2,6 +2,7 @@ import { db } from '$lib/server/db';
 import { leadership, siteSettings } from '$lib/server/schema';
 import { eq } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
+import { parseProfileUrl } from '$lib/profile-url';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
@@ -18,14 +19,18 @@ export const actions: Actions = {
 		const title = form.get('title') as string;
 		const image = form.get('image') as string || '/USINGimg/placeholder.png';
 		const bio = form.get('bio') as string || '';
-		const isCurrent = form.get('isCurrent') === 'true';
+		const section = form.get('section') as string;
+		const isAdvisor = section === 'advisor';
+		const isCurrent = section !== 'former';
 		const statsRaw = form.get('stats') as string || '';
 		const stats = statsRaw.split('\n').map(s => s.trim()).filter(Boolean);
 		const sortOrder = parseInt(form.get('sortOrder') as string) || 0;
 
 		if (!name || !title) return fail(400, { error: 'Name and title are required' });
+		const profileUrl = parseProfileUrl(form.get('profileUrl') as string || '');
+		if (profileUrl === null) return fail(400, { error: 'Profile link must be a full http(s) URL' });
 
-		await db.insert(leadership).values({ name, title, image, bio, isCurrent, stats, sortOrder });
+		await db.insert(leadership).values({ name, title, image, bio, isCurrent, isAdvisor, profileUrl, stats, sortOrder });
 		return { success: true };
 	},
 
@@ -36,14 +41,18 @@ export const actions: Actions = {
 		const title = form.get('title') as string;
 		const image = form.get('image') as string || '/USINGimg/placeholder.png';
 		const bio = form.get('bio') as string || '';
-		const isCurrent = form.get('isCurrent') === 'true';
+		const section = form.get('section') as string;
+		const isAdvisor = section === 'advisor';
+		const isCurrent = section !== 'former';
 		const statsRaw = form.get('stats') as string || '';
 		const stats = statsRaw.split('\n').map(s => s.trim()).filter(Boolean);
 		const sortOrder = parseInt(form.get('sortOrder') as string) || 0;
 
 		if (!name || !title) return fail(400, { error: 'Name and title are required' });
+		const profileUrl = parseProfileUrl(form.get('profileUrl') as string || '');
+		if (profileUrl === null) return fail(400, { error: 'Profile link must be a full http(s) URL' });
 
-		await db.update(leadership).set({ name, title, image, bio, isCurrent, stats, sortOrder, updatedAt: new Date() }).where(eq(leadership.id, id));
+		await db.update(leadership).set({ name, title, image, bio, isCurrent, isAdvisor, profileUrl, stats, sortOrder, updatedAt: new Date() }).where(eq(leadership.id, id));
 		return { success: true };
 	},
 

@@ -59,6 +59,8 @@ export const leadership = pgTable('leadership', {
 	stats: json('stats').$type<string[]>().notNull().default([]),
 	bio: text('bio').notNull().default(''),
 	isCurrent: boolean('is_current').notNull().default(true),
+	isAdvisor: boolean('is_advisor').notNull().default(false),
+	profileUrl: text('profile_url').notNull().default(''), // e.g. an advisor's KSU faculty page
 	sortOrder: integer('sort_order').notNull().default(0),
 	createdAt: timestamp('created_at').notNull().defaultNow(),
 	updatedAt: timestamp('updated_at').notNull().defaultNow()

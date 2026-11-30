@@ -7,19 +7,16 @@
 		title: string;
 		stats: string[];
 		bio: string;
+		profileUrl?: string;
 	}
 
 	let { data } = $props();
 
-	let expandedCurrent: string | null = $state(null);
-	let expandedFormer: string | null = $state(null);
+	type Group = 'current' | 'advisor' | 'former';
+	let expanded = $state<Record<Group, string | null>>({ current: null, advisor: null, former: null });
 
-	function toggleMember(group: 'current' | 'former', name: string) {
-		if (group === 'current') {
-			expandedCurrent = expandedCurrent === name ? null : name;
-		} else {
-			expandedFormer = expandedFormer === name ? null : name;
-		}
+	function toggleMember(group: Group, name: string) {
+		expanded[group] = expanded[group] === name ? null : name;
 	}
 
 	function getExpandedMember(board: BoardMember[], name: string | null): BoardMember | undefined {
@@ -101,92 +98,70 @@
 	</div>
 	<br />
 	<div class="container">
-		<div class="members-grid">
-			{#each currentBoard as member}
-				<button
-					class="member-card card"
-					class:active={expandedCurrent === member.name}
-					onclick={() => toggleMember('current', member.name)}
-				>
-					<div class="member-image-wrapper">
-						<img src={member.image} alt={member.name} />
-					</div>
-					<h3>{member.name}</h3>
-					<span class="member-title">{member.title}</span>
-				</button>
-			{/each}
-		</div>
-
-		{#if expandedCurrent}
-			{@const member = getExpandedMember(currentBoard, expandedCurrent)}
-			{#if member}
-				<div class="detail-panel" transition:slide={{ duration: 300 }}>
-					<button class="detail-close" onclick={() => expandedCurrent = null}>&times;</button>
-					<div class="detail-inner">
-						<div class="detail-image-wrapper">
-							<img src={member.image} alt={member.name} />
-						</div>
-						<div class="detail-info">
-							<h3>{member.name}</h3>
-							<span class="member-title">{member.title}</span>
-							<ul class="member-stats">
-								{#each member.stats as stat}
-									<li>{stat}</li>
-								{/each}
-							</ul>
-							<p class="member-bio">{member.bio}</p>
-						</div>
-					</div>
-				</div>
-			{/if}
-		{/if}
+		{@render board('current', currentBoard)}
 	</div>
 </section>
+
+{#if data.advisors.length > 0}
+	<section class="section">
+		<div class="container">
+			<h2 class="section-title">Our <span>Advisors</span></h2>
+			{@render board('advisor', data.advisors)}
+		</div>
+	</section>
+{/if}
 
 <section class="section" style="background: var(--bg-secondary);">
 	<div class="container">
 		<h2 class="section-title">Former <span>Leadership</span></h2>
-		<div class="members-grid">
-			{#each formerBoard as member}
-				<button
-					class="member-card card"
-					class:active={expandedFormer === member.name}
-					onclick={() => toggleMember('former', member.name)}
-				>
-					<div class="member-image-wrapper">
-						<img src={member.image} alt={member.name} />
-					</div>
-					<h3>{member.name}</h3>
-					<span class="member-title">{member.title}</span>
-				</button>
-			{/each}
-		</div>
-
-		{#if expandedFormer}
-			{@const member = getExpandedMember(formerBoard, expandedFormer)}
-			{#if member}
-				<div class="detail-panel" transition:slide={{ duration: 300 }}>
-					<button class="detail-close" onclick={() => expandedFormer = null}>&times;</button>
-					<div class="detail-inner">
-						<div class="detail-image-wrapper">
-							<img src={member.image} alt={member.name} />
-						</div>
-						<div class="detail-info">
-							<h3>{member.name}</h3>
-							<span class="member-title">{member.title}</span>
-							<ul class="member-stats">
-								{#each member.stats as stat}
-									<li>{stat}</li>
-								{/each}
-							</ul>
-							<p class="member-bio">{member.bio}</p>
-						</div>
-					</div>
-				</div>
-			{/if}
-		{/if}
+		{@render board('former', formerBoard)}
 	</div>
 </section>
+
+{#snippet board(group: Group, members: BoardMember[])}
+	<div class="members-grid">
+		{#each members as member}
+			<button
+				class="member-card card"
+				class:active={expanded[group] === member.name}
+				onclick={() => toggleMember(group, member.name)}
+			>
+				<div class="member-image-wrapper">
+					<img src={member.image} alt={member.name} />
+				</div>
+				<h3>{member.name}</h3>
+				<span class="member-title">{member.title}</span>
+			</button>
+		{/each}
+	</div>
+
+	{#if expanded[group]}
+		{@const member = getExpandedMember(members, expanded[group])}
+		{#if member}
+			<div class="detail-panel" transition:slide={{ duration: 300 }}>
+				<button class="detail-close" onclick={() => expanded[group] = null}>&times;</button>
+				<div class="detail-inner">
+					<div class="detail-image-wrapper">
+						<img src={member.image} alt={member.name} />
+					</div>
+					<div class="detail-info">
+						<h3>{member.name}</h3>
+						<span class="member-title">{member.title}</span>
+						<ul class="member-stats">
+							{#each member.stats as stat}
+								<li>{stat}</li>
+							{/each}
+						</ul>
+						<p class="member-bio">{member.bio}</p>
+						{#if member.profileUrl}
+							<a class="member-profile" href={member.profileUrl} target="_blank" rel="noopener noreferrer">Faculty profile</a>
+						{/if}
+					</div>
+				</div>
+			</div>
+		{/if}
+	{/if}
+{/snippet}
 
 <style>
 	.members-grid {
@@ -366,6 +341,18 @@
 		color: var(--text-muted);
 		line-height: 1.6;
 		margin-top: 0.75rem;
+	}
+
+	.member-profile {
+		display: inline-block;
+		margin-top: 1rem;
+		color: var(--gold);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.member-profile:hover {
+		text-decoration: underline;
 	}
 
 	@media (max-width: 768px) {

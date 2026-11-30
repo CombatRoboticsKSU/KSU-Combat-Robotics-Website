@@ -8,8 +8,15 @@
 	let newImage = $state('');
 	let editImage = $state('');
 
-	let currentMembers = $derived(data.members.filter(m => m.isCurrent));
-	let formerMembers = $derived(data.members.filter(m => !m.isCurrent));
+	type Member = (typeof data.members)[0];
+	const sectionOf = (m: Member) => (m.isAdvisor ? 'advisor' : m.isCurrent ? 'current' : 'former');
+	const sectionLabels = { current: 'Current', advisor: 'Advisor', former: 'Former' };
+
+	let groups = $derived([
+		{ heading: 'Current Leadership', members: data.members.filter((m) => sectionOf(m) === 'current') },
+		{ heading: 'Advisors', members: data.members.filter((m) => sectionOf(m) === 'advisor') },
+		{ heading: 'Former Leadership', members: data.members.filter((m) => sectionOf(m) === 'former') }
+	].filter((g) => g.members.length > 0));
 </script>
 
 <svelte:head>
@@ -38,16 +45,24 @@
 				<label>Bio <textarea name="bio" rows="3"></textarea></label>
 				<label>Stats (one per line) <textarea name="stats" rows="4" placeholder="Years in Robotics: 2&#10;Club Member: 1 year&#10;Major: Engineering"></textarea></label>
 				<label>Sort Order <input type="number" name="sortOrder" value="0" /></label>
-				<label class="checkbox-label">
-					<input type="checkbox" name="isCurrent" value="true" checked />
-					Current member
-				</label>
+				{@render sectionSelect('current')}
+				<label>Profile link (optional, e.g. KSU faculty page) <input type="url" name="profileUrl" placeholder="https://www.kent.edu/..." /></label>
 				<button type="submit" class="btn-admin primary">Create</button>
 			</form>
 		</div>
 	{/if}
 
-	{#snippet memberCard(member: (typeof data.members)[0])}
+	{#snippet sectionSelect(selected: string)}
+		<label>Section
+			<select name="section">
+				<option value="current" selected={selected === 'current'}>Current leadership</option>
+				<option value="advisor" selected={selected === 'advisor'}>Advisor</option>
+				<option value="former" selected={selected === 'former'}>Former leadership</option>
+			</select>
+		</label>
+	{/snippet}
+
+	{#snippet memberCard(member: Member)}
 		<div class="item-row">
 			{#if editing === member.id}
 				<form method="POST" action="?/update" use:enhance={() => { return async ({ update }) => { await update(); editing = null; }; }}>
@@ -59,10 +74,8 @@
 						<label>Bio <textarea name="bio" rows="3">{member.bio}</textarea></label>
 						<label>Stats (one per line) <textarea name="stats" rows="4">{(member.stats as string[]).join('\n')}</textarea></label>
 						<label>Sort Order <input type="number" name="sortOrder" value={member.sortOrder} /></label>
-						<label class="checkbox-label">
-							<input type="checkbox" name="isCurrent" value="true" checked={member.isCurrent} />
-							Current member
-						</label>
+						{@render sectionSelect(sectionOf(member))}
+						<label>Profile link (optional, e.g. KSU faculty page) <input type="url" name="profileUrl" value={member.profileUrl} placeholder="https://www.kent.edu/..." /></label>
 					</div>
 					<div class="edit-actions">
 						<button type="submit" class="btn-admin primary">Save</button>
@@ -74,7 +87,7 @@
 					<div class="item-info">
 						<strong>{member.name}</strong>
 						<span class="item-meta">{member.title}</span>
-						<span class="item-badge" class:current={member.isCurrent}>{member.isCurrent ? 'Current' : 'Former'}</span>
+						<span class="item-badge" class:current={member.isCurrent}>{sectionLabels[sectionOf(member)]}</span>
 					</div>
 					<div class="item-actions">
 						<button class="btn-admin small" onclick={() => { editing = member.id; editImage = member.image; showNew = false; }}>Edit</button>
@@ -89,19 +102,12 @@
 	{/snippet}
 
 	<div class="items-list">
-		{#if currentMembers.length > 0}
-			<h2 class="section-heading">Current Leadership</h2>
-			{#each currentMembers as member}
+		{#each groups as group, i}
+			<h2 class="section-heading" style={i > 0 ? 'margin-top: 1.5rem;' : ''}>{group.heading}</h2>
+			{#each group.members as member}
 				{@render memberCard(member)}
 			{/each}
-		{/if}
-
-		{#if formerMembers.length > 0}
-			<h2 class="section-heading" style={currentMembers.length > 0 ? "margin-top: 1.5rem;" : ""}>Former Leadership</h2>
-			{#each formerMembers as member}
-				{@render memberCard(member)}
-			{/each}
-		{/if}
+		{/each}
 
 		{#if data.members.length === 0}
 			<p class="empty-state">No leadership members yet. Add one above.</p>
@@ -131,9 +137,8 @@ padding-bottom: 1.5rem;
 .form-card h2 { font-size: 1.125rem; margin-bottom: 1rem; color: #fff; }
 .form-card form, .edit-grid { display: flex; flex-direction: column; gap: 0.75rem; }
 label { display: flex; flex-direction: column; gap: 0.375rem; font-size: 0.875rem; font-weight: 500; color: var(--text-secondary); }
-input[type="text"], input[type="number"], textarea { padding: 0.625rem 0.875rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.1); background: #0f172a; color: #fff; font-family: inherit; font-size: 0.9375rem; }
-input:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(235, 171, 33, 0.2); }
-.checkbox-label { flex-direction: row; align-items: center; color: #fff; gap: 0.5rem; }
+input[type="text"], input[type="number"], input[type="url"], textarea, select { padding: 0.625rem 0.875rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.1); background: #0f172a; color: #fff; font-family: inherit; font-size: 0.9375rem; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(235, 171, 33, 0.2); }
 .items-list { display: flex; flex-direction: column; gap: 0.75rem; }
 .item-row { background: #1e293b; border: 1px solid rgba(255,255,255,0.05); border-radius: 0.75rem; padding: 1rem; transition: all 0.2s; }
 .item-row:hover { border-color: rgba(255,255,255,0.1); }
