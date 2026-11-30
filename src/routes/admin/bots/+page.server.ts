@@ -2,6 +2,7 @@ import { db } from '$lib/server/db';
 import { bots } from '$lib/server/schema';
 import { eq } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
+import { syncNhrlRecords } from '$lib/server/nhrl-sync';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
@@ -32,6 +33,7 @@ export const actions: Actions = {
 			status: form.get('status') as string || 'Active',
 			type,
 			owner: form.get('owner') as string || null,
+			nhrlPage: (form.get('nhrlPage') as string || '').trim() || null,
 			tagline: form.get('tagline') as string || '',
 			isFeatured: form.get('isFeatured') === 'on',
 			description: form.get('description') as string || '',
@@ -67,6 +69,7 @@ export const actions: Actions = {
 			status: form.get('status') as string || 'Active',
 			type,
 			owner: form.get('owner') as string || null,
+			nhrlPage: (form.get('nhrlPage') as string || '').trim() || null,
 			tagline: form.get('tagline') as string || '',
 			isFeatured: form.get('isFeatured') === 'on',
 			description: form.get('description') as string || '',
@@ -83,6 +86,13 @@ export const actions: Actions = {
 			updatedAt: new Date()
 		}).where(eq(bots.id, id));
 		return { success: true };
+	},
+
+	syncNhrl: async ({ request }) => {
+		const form = await request.formData();
+		const id = form.get('id') ? parseInt(form.get('id') as string) : undefined;
+		const result = await syncNhrlRecords(id);
+		return { nhrlSync: result };
 	},
 
 	delete: async ({ request }) => {

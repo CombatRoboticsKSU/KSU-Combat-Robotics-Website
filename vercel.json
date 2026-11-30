@@ -1,0 +1,3 @@
+{
+	"crons": [{ "path": "/api/cron/nhrl-sync", "schedule": "0 9 * * *" }]
+}

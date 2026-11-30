@@ -7,6 +7,7 @@
 	let { data, form } = $props();
 	let editing: number | null = $state(null);
 	let showNew = $state(false);
+	let syncing = $state(false);
 
 	// Track which sections are open
 	let openSections = $state<Record<string, boolean>>({});
@@ -134,13 +135,29 @@
 <div class="admin-page">
 	<div class="page-header">
 		<h1>Bots</h1>
-		<button class="btn-admin" onclick={resetNew}>
-			{showNew ? 'Cancel' : '+ Add Bot'}
-		</button>
+		<div class="header-actions">
+			<form method="POST" action="?/syncNhrl" use:enhance={() => { syncing = true; return async ({ update }) => { await update(); syncing = false; }; }}>
+				<button type="submit" class="btn-admin" disabled={syncing} title="Update fight records from the NHRL wiki for bots with an NHRL wiki page set">
+					{syncing ? 'Syncing...' : 'Sync from NHRL'}
+				</button>
+			</form>
+			<button class="btn-admin" onclick={resetNew}>
+				{showNew ? 'Cancel' : '+ Add Bot'}
+			</button>
+		</div>
 	</div>
 
 	{#if form?.error}
 		<div class="alert error">{form.error}</div>
+	{/if}
+	{#if form?.nhrlSync}
+		{@const r = form.nhrlSync}
+		<div class="alert" class:error={r.failed.length > 0}>
+			NHRL sync: {r.updated.length} updated{r.updated.length ? ` (${r.updated.join(', ')})` : ''}, {r.unchanged.length} unchanged.
+			{#each r.failed as f}
+				<div>{f.name}: {f.error}</div>
+			{/each}
+		</div>
 	{/if}
 
 	{#if showNew}
@@ -170,6 +187,7 @@
 				<div class="form-row">
 					<label>Weapon <input type="text" name="weapon" /></label>
 					<label>Owner (personal bots) <input type="text" name="owner" /></label>
+					<label>NHRL wiki page <input type="text" name="nhrlPage" placeholder="KillaJoule" /></label>
 				</div>
 				<div class="form-row">
 					<label>Tagline <input type="text" name="tagline" placeholder="Short punchy phrase for the homepage" /></label>
@@ -402,6 +420,7 @@
 				<div class="form-row">
 					<label>Weapon <input type="text" name="weapon" value={bot.weapon} /></label>
 					<label>Owner <input type="text" name="owner" value={bot.owner ?? ''} /></label>
+					<label>NHRL wiki page <input type="text" name="nhrlPage" value={bot.nhrlPage ?? ''} placeholder="KillaJoule" /></label>
 				</div>
 				<div class="form-row">
 					<label>Tagline <input type="text" name="tagline" value={bot.tagline ?? ''} placeholder="Short punchy phrase for the homepage" /></label>
@@ -612,6 +631,7 @@
 <style>
 	.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
 	.page-header h1 { font-size: 1.5rem; }
+	.header-actions { display: flex; gap: 0.5rem; }
 
 	.section-label { font-size: 1.125rem; margin: 1.5rem 0 0.75rem; color: var(--gold); }
 
@@ -622,6 +642,7 @@
 	.btn-admin.danger { color: #ef4444; }
 	.btn-admin.danger:hover { border-color: #ef4444; }
 
+	.alert { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); padding: 0.75rem 1rem; border-radius: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem; }
 	.alert.error { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; padding: 0.75rem 1rem; border-radius: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem; }
 
 	.form-card { background: var(--bg-card, var(--bg-secondary)); border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem; }
