@@ -76,7 +76,7 @@ export const bots = pgTable('bots', {
 	status: text('status').notNull().default('Active'),
 	type: text('type').notNull().default('club'), // 'club' or 'personal'
 	owner: text('owner'), // for personal bots
-	nhrlPage: text('nhrl_page'), // NHRL wiki page title; fight records sync from it when set
+	nhrlPage: text('nhrl_page'), // NHRL wiki page titles separated by |; fight records sync from them when set
 	description: text('description').default(''), // overview / about text (HTML)
 	specs: json('specs').$type<Record<string, string>>().default({}),
 	competitions: json('competitions').$type<{

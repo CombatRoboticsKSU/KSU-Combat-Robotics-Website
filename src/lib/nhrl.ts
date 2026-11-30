@@ -65,6 +65,11 @@ export function parseNhrlEvents(html: string): NhrlEvent[] {
 	return events;
 }
 
+/** A bot can span several wiki pages; MediaWiki titles never contain "|". */
+export function nhrlPages(value: string | null | undefined): string[] {
+	return (value ?? '').split('|').map((p) => p.trim()).filter(Boolean);
+}
+
 /** "Mar 18, 2023", "March 18, 2023" and "Oct 2025" all become "2023-02" style keys. */
 export function monthKey(date: string): string | null {
 	const m = date.match(/\b([A-Za-z]{3})[A-Za-z]*\.?\s+(?:\d{1,2},?\s+)?(\d{4})\b/);
@@ -83,22 +88,26 @@ function shortDate(date: string): string {
  */
 export function mergeNhrlEvents(existing: Competition[], events: NhrlEvent[]): Competition[] {
 	const merged = existing.map((c) => ({ ...c }));
+	const used = new Set<Competition>();
 	for (const ev of events) {
 		const key = monthKey(ev.date);
 		const stats = { fights: ev.fights, wins: ev.wins, losses: ev.losses, kos: ev.kos, kod: ev.kod };
-		const match = merged.find((c) => /nhrl/i.test(c.name) && monthKey(c.date) === key);
+		const match = merged.find((c) => !used.has(c) && /nhrl/i.test(c.name) && monthKey(c.date) === key);
 		if (match) {
+			used.add(match);
 			Object.assign(match, stats, { date: shortDate(ev.date) });
 			if (!match.outcome) match.outcome = ev.reached;
 		} else {
 			const [year, month] = (key ?? '').split('-');
-			merged.push({
+			const added = {
 				name: `NHRL ${MONTHS[Number(month) - 1]} ${year}`,
 				location: 'Norwalk, CT',
 				date: shortDate(ev.date),
 				...stats,
 				outcome: ev.reached
-			});
+			};
+			used.add(added);
+			merged.push(added);
 		}
 	}
 	return merged

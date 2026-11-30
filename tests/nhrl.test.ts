@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mergeNhrlEvents, monthKey, parseNhrlEvents, type Competition } from '../src/lib/nhrl.ts';
+import { mergeNhrlEvents, monthKey, nhrlPages, parseNhrlEvents, type Competition } from '../src/lib/nhrl.ts';
 
 const row = (cells: string[]) => `<tr>\n${cells.map((c) => `<td>${c}\n</td>`).join('\n')}</tr>`;
 const page = `
@@ -52,4 +52,16 @@ test('updates NHRL stats, keeps hand-written text and other events, adds new eve
 	]);
 	assert.equal(existing[1].kod, 0, 'input is not mutated');
 	assert.deepEqual(mergeNhrlEvents(merged, parseNhrlEvents(page)), merged, 'second sync is a no-op');
+});
+
+test('splits several wiki pages on |', () => {
+	assert.deepEqual(nhrlPages(' Flash-BANG | Flashbang 12lb |'), ['Flash-BANG', 'Flashbang 12lb']);
+	assert.deepEqual(nhrlPages(null), []);
+});
+
+test('keeps two same-month events from different pages as separate entries', () => {
+	const ev = { date: 'July 16, 2022', reached: 'Final', fights: 3, wins: 3, losses: 0, kos: 3, kod: 0 };
+	const once = mergeNhrlEvents([], [ev, { ...ev, fights: 6, wins: 4, losses: 2 }]);
+	assert.deepEqual(once.map((c) => c.fights), [3, 6]);
+	assert.deepEqual(mergeNhrlEvents(once, [ev, { ...ev, fights: 6, wins: 4, losses: 2 }]), once);
 });

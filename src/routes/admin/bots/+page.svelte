@@ -187,7 +187,7 @@
 				<div class="form-row">
 					<label>Weapon <input type="text" name="weapon" /></label>
 					<label>Owner (personal bots) <input type="text" name="owner" /></label>
-					<label>NHRL wiki page <input type="text" name="nhrlPage" placeholder="KillaJoule" /></label>
+					<label>NHRL wiki page <input type="text" name="nhrlPage" placeholder="Flash-BANG | Flashbang 12lb" title="Wiki page title. Separate several pages with |" /></label>
 				</div>
 				<div class="form-row">
 					<label>Tagline <input type="text" name="tagline" placeholder="Short punchy phrase for the homepage" /></label>
@@ -420,7 +420,7 @@
 				<div class="form-row">
 					<label>Weapon <input type="text" name="weapon" value={bot.weapon} /></label>
 					<label>Owner <input type="text" name="owner" value={bot.owner ?? ''} /></label>
-					<label>NHRL wiki page <input type="text" name="nhrlPage" value={bot.nhrlPage ?? ''} placeholder="KillaJoule" /></label>
+					<label>NHRL wiki page <input type="text" name="nhrlPage" value={bot.nhrlPage ?? ''} placeholder="Flash-BANG | Flashbang 12lb" title="Wiki page title. Separate several pages with |" /></label>
 				</div>
 				<div class="form-row">
 					<label>Tagline <input type="text" name="tagline" value={bot.tagline ?? ''} placeholder="Short punchy phrase for the homepage" /></label>

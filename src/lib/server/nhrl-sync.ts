@@ -1,7 +1,7 @@
 import { db } from '$lib/server/db';
 import { bots } from '$lib/server/schema';
 import { and, eq, isNotNull, ne } from 'drizzle-orm';
-import { mergeNhrlEvents, parseNhrlEvents, type Competition, type NhrlEvent } from '$lib/nhrl';
+import { mergeNhrlEvents, nhrlPages, parseNhrlEvents, type Competition, type NhrlEvent } from '$lib/nhrl';
 
 const WIKI_API = 'https://wiki.nhrl.io/wiki/api.php';
 
@@ -32,7 +32,8 @@ export async function syncNhrlRecords(botId?: number): Promise<SyncResult> {
 	const result: SyncResult = { updated: [], unchanged: [], failed: [] };
 	for (const bot of rows) {
 		try {
-			const events = await fetchNhrlEvents(bot.nhrlPage as string);
+			const events: NhrlEvent[] = [];
+			for (const page of nhrlPages(bot.nhrlPage)) events.push(...(await fetchNhrlEvents(page)));
 			const current = (bot.competitions ?? []) as Competition[];
 			const merged = mergeNhrlEvents(current, events);
 			if (JSON.stringify(merged) === JSON.stringify(current)) {
