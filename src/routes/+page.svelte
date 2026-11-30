@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CalendarDays, ArrowRight } from 'lucide-svelte';
+	import { CalendarDays, ArrowRight, Newspaper } from 'lucide-svelte';
 	let { data } = $props();
 	
 	const bots = $derived(data.featuredBots.map(b => ({
@@ -47,6 +47,19 @@
 					<p>{data.upcomingEvent.eventDate}{#if data.upcomingEvent.eventDate && data.upcomingEvent.location}<span aria-hidden="true"> · </span>{/if}{data.upcomingEvent.location}</p>
 				</div>
 				<a class="hero-event-link" href="/events/{data.upcomingEvent.slug}">View event <ArrowRight size={18} aria-hidden="true" /></a>
+			</aside>
+		{/if}
+		{#if data.recentPost}
+			<aside class="hero-event hero-post" aria-label="Latest team update">
+				{#if data.recentPost.image.trim()}
+					<img class="hero-event-image" src={data.recentPost.image} alt="" width="128" height="104" />
+				{/if}
+				<div class="hero-event-copy">
+					<span class="hero-event-label"><Newspaper size={16} aria-hidden="true" /> Latest update</span>
+					<h2>{data.recentPost.title}</h2>
+					<p>{data.recentPost.date}</p>
+				</div>
+				<a class="hero-event-link" href="/blog/{data.recentPost.slug}">Read post <ArrowRight size={18} aria-hidden="true" /></a>
 			</aside>
 		{/if}
 		<div class="hero-info">
@@ -246,6 +259,9 @@
 		border-radius: var(--radius-lg);
 	}
 
+	.hero-event + .hero-post { margin-top: -0.5rem; }
+	.hero-post { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.14); }
+
 	.hero-event-image { width: 128px; height: 104px; flex-shrink: 0; object-fit: cover; border-radius: 8px; }
 	.hero-event-copy { min-width: 0; flex: 1; }
 	.hero-event-label { display: flex; align-items: center; gap: 0.5rem; color: var(--gold); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -257,7 +273,10 @@
 	.hero-event-link:focus-visible { outline: 3px solid white; outline-offset: 4px; }
 	@media (max-width: 600px) {
 		.hero-event { flex-direction: column; align-items: stretch; padding: 1.125rem; gap: 1rem; }
-		.hero-event-image { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+		.hero-event + .hero-post { margin-top: -0.5rem; }
+	.hero-post { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.14); }
+
+	.hero-event-image { width: 100%; height: auto; aspect-ratio: 16 / 9; }
 	}
 
 	.info-badge {
