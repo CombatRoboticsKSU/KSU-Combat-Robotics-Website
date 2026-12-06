@@ -36,6 +36,9 @@ Create a `.env` file in the project root:
 | `PROD_DATABASE_URL` | Production database, only used for applying manual SQL |
 | `BETTER_AUTH_SECRET` | better-auth signing secret |
 | `BETTER_AUTH_URL` | Base URL of the site, for example `http://localhost:5173` |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth app. The Discord login button only appears when both are set |
+| `DISCORD_GUILD_ID` | Club Discord server ID used to read member roles |
+| `DISCORD_ADMIN_ROLE_IDS` | Comma-separated Discord role IDs that grant site admin, for example `111,222` |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token |
 | `PUBLIC_EMAILJS_SERVICE_ID`, `PUBLIC_EMAILJS_TEMPLATE_ID`, `PUBLIC_EMAILJS_USER_ID` | EmailJS for the contact form |
 

@@ -2,6 +2,7 @@
 	import { authClient } from '$lib/auth-client';
 	import { goto } from '$app/navigation';
 
+	let { data } = $props();
 	let email = $state('');
 	let password = $state('');
 	let name = $state('');
@@ -12,8 +13,27 @@
 	// Check URL for error param
 	if (typeof window !== 'undefined') {
 		const params = new URLSearchParams(window.location.search);
-		if (params.get('error') === 'unauthorized') {
+		const code = params.get('error');
+		if (code === 'unauthorized') {
 			error = 'Your account does not have admin access. Contact a site administrator.';
+		} else if (code === 'account_not_linked') {
+			error = 'An account with this Discord email already exists. Sign in with email and password instead.';
+		} else if (code) {
+			error = 'Discord sign-in failed. Please try again.';
+		}
+	}
+
+	async function handleDiscord() {
+		error = '';
+		loading = true;
+		const result = await authClient.signIn.social({
+			provider: 'discord',
+			callbackURL: '/admin',
+			errorCallbackURL: '/admin/login'
+		});
+		if (result.error) {
+			error = result.error.message ?? 'Discord sign-in failed.';
+			loading = false;
 		}
 	}
 
@@ -61,6 +81,13 @@
 
 		{#if error}
 			<div class="error-msg">{error}</div>
+		{/if}
+
+		{#if data.discordLoginEnabled && mode === 'login'}
+			<button type="button" class="btn-discord" onclick={handleDiscord} disabled={loading}>
+				Continue with Discord
+			</button>
+			<div class="divider"><span>or</span></div>
 		{/if}
 
 		<form onsubmit={(e) => { e.preventDefault(); mode === 'login' ? handleLogin() : handleRegister(); }}>
@@ -176,6 +203,39 @@
 
 	.btn-submit:hover { opacity: 0.9; }
 	.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+	.btn-discord {
+		width: 100%;
+		padding: 0.75rem 1.5rem;
+		background: #5865f2;
+		color: #fff;
+		font-weight: 600;
+		border: none;
+		border-radius: 0.5rem;
+		font-size: 1rem;
+		font-family: inherit;
+		cursor: pointer;
+		transition: opacity 0.15s;
+	}
+
+	.btn-discord:hover { opacity: 0.9; }
+	.btn-discord:disabled { opacity: 0.5; cursor: not-allowed; }
+
+	.divider {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 1.5rem 0;
+		color: var(--text-muted);
+		font-size: 0.8125rem;
+	}
+
+	.divider::before,
+	.divider::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid var(--border-color);
+	}
 
 	.mode-toggle {
 		margin-top: 1.5rem;
