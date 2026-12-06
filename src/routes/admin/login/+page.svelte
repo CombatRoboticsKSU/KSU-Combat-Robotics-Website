@@ -2,18 +2,36 @@
 	import { authClient } from '$lib/auth-client';
 	import { goto } from '$app/navigation';
 
+	let { data } = $props();
 	let email = $state('');
 	let password = $state('');
-	let name = $state('');
 	let error = $state('');
 	let loading = $state(false);
-	let mode = $state<'login' | 'register'>('login');
 
 	// Check URL for error param
 	if (typeof window !== 'undefined') {
 		const params = new URLSearchParams(window.location.search);
-		if (params.get('error') === 'unauthorized') {
+		const code = params.get('error');
+		if (code === 'unauthorized') {
 			error = 'Your account does not have admin access. Contact a site administrator.';
+		} else if (code === 'account_not_linked') {
+			error = 'An account with this Discord email already exists. Sign in with email and password instead.';
+		} else if (code) {
+			error = 'Discord sign-in failed. Please try again.';
+		}
+	}
+
+	async function handleDiscord() {
+		error = '';
+		loading = true;
+		const result = await authClient.signIn.social({
+			provider: 'discord',
+			callbackURL: '/admin',
+			errorCallbackURL: '/admin/login'
+		});
+		if (result.error) {
+			error = result.error.message ?? 'Discord sign-in failed.';
+			loading = false;
 		}
 	}
 
@@ -32,22 +50,6 @@
 		}
 		loading = false;
 	}
-
-	async function handleRegister() {
-		error = '';
-		loading = true;
-		try {
-			const result = await authClient.signUp.email({ email, password, name });
-			if (result.error) {
-				error = result.error.message ?? 'Registration failed.';
-			} else {
-				goto('/admin');
-			}
-		} catch {
-			error = 'Something went wrong. Please try again.';
-		}
-		loading = false;
-	}
 </script>
 
 <svelte:head>
@@ -56,20 +58,21 @@
 
 <div class="login-page">
 	<div class="login-card">
-		<h1>{mode === 'login' ? 'Admin Login' : 'Create Account'}</h1>
-		<p>{mode === 'login' ? 'Sign in to manage the website.' : 'Register a new admin account.'}</p>
+		<h1>Admin Login</h1>
+		<p>Sign in to manage the website.</p>
 
 		{#if error}
 			<div class="error-msg">{error}</div>
 		{/if}
 
-		<form onsubmit={(e) => { e.preventDefault(); mode === 'login' ? handleLogin() : handleRegister(); }}>
-			{#if mode === 'register'}
-				<label>
-					Name
-					<input type="text" bind:value={name} required placeholder="Your name" />
-				</label>
-			{/if}
+		{#if data.discordLoginEnabled}
+			<button type="button" class="btn-discord" onclick={handleDiscord} disabled={loading}>
+				Continue with Discord
+			</button>
+			<div class="divider"><span>or</span></div>
+		{/if}
+
+		<form onsubmit={(e) => { e.preventDefault(); handleLogin(); }}>
 			<label>
 				Email
 				<input type="email" bind:value={email} required placeholder="admin@example.com" />
@@ -79,13 +82,10 @@
 				<input type="password" bind:value={password} required placeholder="••••••••" minlength="8" />
 			</label>
 			<button type="submit" class="btn-submit" disabled={loading}>
-				{loading ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+				{loading ? 'Loading...' : 'Sign In'}
 			</button>
 		</form>
 
-		<button class="mode-toggle" onclick={() => { mode = mode === 'login' ? 'register' : 'login'; error = ''; }}>
-			{mode === 'login' ? "Don't have an account? Register" : 'Already have an account? Sign in'}
-		</button>
 	</div>
 </div>
 
@@ -177,15 +177,37 @@
 	.btn-submit:hover { opacity: 0.9; }
 	.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
 
-	.mode-toggle {
-		margin-top: 1.5rem;
-		background: none;
+	.btn-discord {
+		width: 100%;
+		padding: 0.75rem 1.5rem;
+		background: #5865f2;
+		color: #fff;
+		font-weight: 600;
 		border: none;
-		color: var(--gold);
-		font-size: 0.875rem;
-		cursor: pointer;
+		border-radius: 0.5rem;
+		font-size: 1rem;
 		font-family: inherit;
+		cursor: pointer;
+		transition: opacity 0.15s;
 	}
 
-	.mode-toggle:hover { text-decoration: underline; }
+	.btn-discord:hover { opacity: 0.9; }
+	.btn-discord:disabled { opacity: 0.5; cursor: not-allowed; }
+
+	.divider {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 1.5rem 0;
+		color: var(--text-muted);
+		font-size: 0.8125rem;
+	}
+
+	.divider::before,
+	.divider::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid var(--border-color);
+	}
+
 </style>
