@@ -5,10 +5,8 @@
 	let { data } = $props();
 	let email = $state('');
 	let password = $state('');
-	let name = $state('');
 	let error = $state('');
 	let loading = $state(false);
-	let mode = $state<'login' | 'register'>('login');
 
 	// Check URL for error param
 	if (typeof window !== 'undefined') {
@@ -52,22 +50,6 @@
 		}
 		loading = false;
 	}
-
-	async function handleRegister() {
-		error = '';
-		loading = true;
-		try {
-			const result = await authClient.signUp.email({ email, password, name });
-			if (result.error) {
-				error = result.error.message ?? 'Registration failed.';
-			} else {
-				goto('/admin');
-			}
-		} catch {
-			error = 'Something went wrong. Please try again.';
-		}
-		loading = false;
-	}
 </script>
 
 <svelte:head>
@@ -76,27 +58,21 @@
 
 <div class="login-page">
 	<div class="login-card">
-		<h1>{mode === 'login' ? 'Admin Login' : 'Create Account'}</h1>
-		<p>{mode === 'login' ? 'Sign in to manage the website.' : 'Register a new admin account.'}</p>
+		<h1>Admin Login</h1>
+		<p>Sign in to manage the website.</p>
 
 		{#if error}
 			<div class="error-msg">{error}</div>
 		{/if}
 
-		{#if data.discordLoginEnabled && mode === 'login'}
+		{#if data.discordLoginEnabled}
 			<button type="button" class="btn-discord" onclick={handleDiscord} disabled={loading}>
 				Continue with Discord
 			</button>
 			<div class="divider"><span>or</span></div>
 		{/if}
 
-		<form onsubmit={(e) => { e.preventDefault(); mode === 'login' ? handleLogin() : handleRegister(); }}>
-			{#if mode === 'register'}
-				<label>
-					Name
-					<input type="text" bind:value={name} required placeholder="Your name" />
-				</label>
-			{/if}
+		<form onsubmit={(e) => { e.preventDefault(); handleLogin(); }}>
 			<label>
 				Email
 				<input type="email" bind:value={email} required placeholder="admin@example.com" />
@@ -106,13 +82,10 @@
 				<input type="password" bind:value={password} required placeholder="••••••••" minlength="8" />
 			</label>
 			<button type="submit" class="btn-submit" disabled={loading}>
-				{loading ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+				{loading ? 'Loading...' : 'Sign In'}
 			</button>
 		</form>
 
-		<button class="mode-toggle" onclick={() => { mode = mode === 'login' ? 'register' : 'login'; error = ''; }}>
-			{mode === 'login' ? "Don't have an account? Register" : 'Already have an account? Sign in'}
-		</button>
 	</div>
 </div>
 
@@ -237,15 +210,4 @@
 		border-top: 1px solid var(--border-color);
 	}
 
-	.mode-toggle {
-		margin-top: 1.5rem;
-		background: none;
-		border: none;
-		color: var(--gold);
-		font-size: 0.875rem;
-		cursor: pointer;
-		font-family: inherit;
-	}
-
-	.mode-toggle:hover { text-decoration: underline; }
 </style>

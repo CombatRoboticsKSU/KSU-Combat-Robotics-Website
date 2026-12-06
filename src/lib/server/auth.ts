@@ -24,7 +24,8 @@ export const auth = betterAuth({
 		schema
 	}),
 	emailAndPassword: {
-		enabled: true
+		enabled: true,
+		disableSignUp: true
 	},
 	account: {
 		accountLinking: { disableImplicitLinking: true }
