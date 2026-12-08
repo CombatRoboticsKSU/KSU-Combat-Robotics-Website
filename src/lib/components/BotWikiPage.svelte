@@ -119,15 +119,17 @@
 						<span class="record-losses">{record.losses}L</span>
 					</div>
 				{/if}
-				<h3>Specifications</h3>
-				<dl class="specs-list">
-					{#each Object.entries(bot.specs) as [key, value]}
-						<div class="spec-row">
-							<dt>{key}</dt>
-							<dd>{value}</dd>
-						</div>
-					{/each}
-				</dl>
+				{#if Object.keys(bot.specs).length > 0}
+					<h3>Specifications</h3>
+					<dl class="specs-list">
+						{#each Object.entries(bot.specs) as [key, value]}
+							<div class="spec-row">
+								<dt>{key}</dt>
+								<dd>{value}</dd>
+							</div>
+						{/each}
+					</dl>
+				{/if}
 			</div>
 		</div>
 
