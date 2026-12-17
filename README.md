@@ -41,6 +41,8 @@ Create a `.env` file in the project root:
 | `DISCORD_ADMIN_ROLE_IDS` | Comma-separated Discord role IDs that grant site admin, for example `111,222` |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token |
 | `PUBLIC_EMAILJS_SERVICE_ID`, `PUBLIC_EMAILJS_TEMPLATE_ID`, `PUBLIC_EMAILJS_USER_ID` | EmailJS for the contact form |
+| `COUNTER_DEVICE_HOST` | Reachable Host/IP for counter device |
+| `B_TOKEN` | Secret value used to authorize users to interact with the counter device |
 
 ## Database
 
