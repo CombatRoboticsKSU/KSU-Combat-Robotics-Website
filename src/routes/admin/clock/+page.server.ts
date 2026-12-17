@@ -11,6 +11,12 @@ type CounterData = {
     value: number;
 };
 
+type DeviceStatus = {
+	status: string;
+	uptime: number;
+	config?: { mode: 'datetime' | 'duration'; value: number; updatedAt: number } | null;
+};
+
 async function SendToDevice(data: CounterData) {
     return fetch(`http://${COUNTER_DEVICE_HOST}:3000/api/update`, {
 		method: 'POST',
@@ -70,5 +76,28 @@ export const actions = {
 		const target = Date.now() + ms;
 		const d_data = { mode: 'duration' as const, value: target };
         return await SendToDevice(d_data);
-	}
+	},
+
+    status: async ({ request }) => {
+        const form = await request.formData();
+        const key = form.get('apiKey');
+
+        if (typeof key !== 'string' || !key.trim()) {
+            return fail(400, { error: 'Enter an API key.' });
+        }
+
+        try {
+            const res = await fetch(`http://${COUNTER_DEVICE_HOST}:3000/api/health`, {
+                headers: { Authorization: `Bearer ${key.trim()}` },
+                signal: AbortSignal.timeout(5000)
+            });
+            if (!res.ok) return fail(502, { error: `Device responded ${res.status}.` });
+
+            const body = await res.json();
+            return { success: true, status: body as DeviceStatus };
+        } catch (err) {
+            console.error('[-] Status check failed:', err);
+            return fail(502, { error: 'Could not reach the counter device.' });
+        }
+    },
 } satisfies Actions;

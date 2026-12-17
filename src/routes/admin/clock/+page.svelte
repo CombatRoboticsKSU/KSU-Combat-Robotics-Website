@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+    import '$lib/styles/countdown.css';
+	
+    import { enhance } from '$app/forms';
 	import type { ActionResult, SubmitFunction } from '@sveltejs/kit';
 
 	type Mode = 'datetime' | 'duration';
@@ -54,6 +56,36 @@
 	};
 
 	const enhanceDuration: SubmitFunction = () => onResult;
+
+    type DeviceStatus = {
+		status: string;
+		uptime: number;
+		config?: { mode: Mode; value: number; updatedAt: number } | null;
+	};
+
+	let checking = $state(false);
+	let deviceStatus = $state<DeviceStatus | null>(null);
+	let statusError = $state<string | null>(null);
+
+	const enhanceStatus: SubmitFunction = () => {
+		checking = true;
+		statusError = null;
+
+		return async ({ result, update }) => {
+			await update({ reset: false });
+			checking = false;
+
+			if (result.type === 'success' && result.data?.success) {
+				deviceStatus = result.data.status as DeviceStatus;
+			} else if (result.type === 'failure') {
+				deviceStatus = null;
+				statusError = (result.data?.error as string) ?? 'Status check failed.';
+			} else {
+				deviceStatus = null;
+				statusError = 'Server error occurred.';
+			}
+		};
+	};
 </script>
 
 <svelte:head>
@@ -63,9 +95,53 @@
 <div>
 	<div class="page-header">
 		<div>
-			<h1>Count-Down Configuration</h1>
+			<h1>Count-Down Device Configuration</h1>
 		</div>
 	</div>
+
+    <section class="device-status">
+        <h2>Device Status</h2>
+
+        <form method="POST" action="?/status" use:enhance={enhanceStatus}>
+            <label>
+                API key
+                <input type="password" name="apiKey" autocomplete="off" required />
+            </label>
+            <button type="submit" disabled={checking}>
+                {checking ? 'Checking…' : 'Check Status'}
+            </button>
+        </form>
+
+        {#if statusError}
+            <p class="error" role="alert">{statusError}</p>
+        {/if}
+
+        {#if deviceStatus}
+            <dl class="status-info">
+                <dt>Status</dt>
+                <dd>{deviceStatus.status}</dd>
+
+                <dt>Uptime</dt>
+                <dd>{deviceStatus.uptime}s</dd>
+
+                {#if deviceStatus.config}
+                    <dt>Mode</dt>
+                    <dd>{deviceStatus.config.mode}</dd>
+
+                    <dt>Target</dt>
+                    <dd>{new Date(deviceStatus.config.value).toLocaleString()}</dd>
+
+                    <dt>Last updated</dt>
+                    <dd>{new Date(deviceStatus.config.updatedAt).toLocaleString()}</dd>
+                {:else if deviceStatus.config === null}
+                    <dt>Countdown</dt>
+                    <dd>Not set yet</dd>
+                {:else}
+                    <dd class="error">Key not accepted: the device withheld its config.</dd>
+                {/if}
+            </dl>
+        {/if}
+    </section>
 
 	<section class="countdown-config">
 		<div class="toggle" role="group" aria-label="Countdown input mode">
