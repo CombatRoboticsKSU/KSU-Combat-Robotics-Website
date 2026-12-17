@@ -1,0 +1,66 @@
+.countdown-config,
+.device-status {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	max-width: 28rem;
+}
+
+.device-status {
+	margin-bottom: 1.5rem;
+}
+
+.toggle {
+	display: flex;
+}
+
+.toggle button {
+	flex: 1;
+	padding: 0.5rem 1rem;
+	border: 1px solid currentColor;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.toggle button.active {
+	background: currentColor;
+	mix-blend-mode: difference; /* placeholder: swap for your theme colors */
+}
+
+.countdown-config form,
+.device-status form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.countdown-config label,
+.device-status label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.status-info {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 1rem;
+	margin: 0;
+}
+
+.status-info dt {
+	font-weight: 600;
+}
+
+.status-info dd {
+	margin: 0;
+}
+
+.error {
+	color: #c0392b;
+}
+
+.success {
+	color: #27ae60;
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Users, Bot, Wrench, FileText, Newspaper, Key, Settings, Star, Link, CalendarDays } from 'lucide-svelte';
+	import { Users, Bot, Wrench, FileText, Newspaper, Key, Settings, Star, Link, CalendarDays, TimerReset } from 'lucide-svelte';
 	let { data } = $props();
 	const c = $derived(data.counts);
 </script>
@@ -108,6 +108,16 @@
 				<span class="stat-value">System</span>
 				<p class="stat-label">Users</p>
 				<span class="stat-desc">Manage accounts</span>
+			</div>
+		</a>
+		<a href="/admin/clock" class="stat-card">
+			<div class="stat-icon-wrapper gray" style="background: rgba(100, 116, 139, 0.15); color: #94a3b8;">
+				<TimerReset size={28} />
+			</div>
+			<div class="stat-info">
+				<span class="stat-value">Counter Config</span>
+				<p class="stat-label">Counter Settings</p>
+				<span class="stat-desc">Counter Device Configuation</span>
 			</div>
 		</a>
 		<a href="/admin/settings" class="stat-card">
